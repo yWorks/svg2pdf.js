@@ -48,8 +48,8 @@
     "lint": "oxlint -f=agent"
   },
   "dependencies": {
+    "@csstools/css-tokenizer": "^3.0.4",
     "cssesc": "^3.0.0",
-    "font-family-papandreou": "^0.2.0-patch1",
     "specificity": "^0.4.1",
     "svgpath": "^2.3.0"
   },
@@ -67,7 +67,6 @@
     "cross-env": "^7.0.2",
     "cssesc": "^3.0.0",
     "exorcist": "^2.0.0",
-    "font-family-papandreou": "^0.2.0-patch1",
     "jest-diff": "^29.7.0",
     "jspdf": "^4.0.0",
     "oxfmt": "^0.73.0",

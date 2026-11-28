@@ -1,11 +1,30 @@
 import { describe, it, expect } from 'vitest'
 import { svg2pdf } from '../../src/svg2pdf'
+import { parseFontFamilies } from '../../src/utils/fonts'
 import jsPDF from 'jspdf'
 import { loadSvg } from '../utils/loadSvg'
 
 describe('custom-fonts', () => {
-  it('custom-fonts', async () => {
+  it('parses an unquoted non-ASCII family name', () => {
+    expect(parseFontFamilies('微软雅黑')).toEqual(['微软雅黑'])
+  })
+
+  it('preserves Unicode space separators in unquoted font names', () => {
+    expect(parseFontFamilies('Fira\u00a0Code, Open\u202fSans, serif')).toEqual([
+      'Fira Code',
+      'Open Sans',
+      'serif'
+    ])
+  })
+
+  it.each([
+    'Batang',
+    '바탕, Batang, serif',
+    '"Missing, Font", 바탕, Batang, serif',
+    String.raw`Missing\, Font, 바탕, \42 atang, serif`
+  ])('embeds the registered font selected by %s', async familyList => {
     const { svgElement, width, height } = await loadSvg('/test/custom-fonts/custom-fonts.svg')
+    svgElement.querySelector('text')!.setAttribute('font-family', familyList)
     const pdf = new jsPDF(width > height ? 'l' : 'p', 'pt', [width, height])
     const fontData = await fetch('/test/custom-fonts/Batang.ttf')
       .then(r => r.arrayBuffer())

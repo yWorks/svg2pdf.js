@@ -6,6 +6,7 @@
 import { AttributeState } from '../context/attributestate'
 import { Context } from '../context/context'
 import { jsPDF } from 'jspdf'
+import { tokenize, TokenType } from '@csstools/css-tokenizer'
 
 export type FontFamily = string
 
@@ -21,6 +22,40 @@ export const fontAliases: { [key: string]: string } = {
   serif: 'times',
   cursive: 'times',
   fantasy: 'times'
+}
+
+export function parseFontFamilies(value: string): FontFamily[] {
+  const families: FontFamily[] = []
+  let words: string[] = []
+  let quoted = false
+
+  for (const token of tokenize({ css: value })) {
+    const type = token[0]
+    // Preserve the whitespace separators accepted by the previous parser.
+    if (
+      type === TokenType.Whitespace ||
+      type === TokenType.Comment ||
+      (type === TokenType.Delim && /^\s$/.test(token[1]))
+    ) {
+      continue
+    }
+    if (type === TokenType.Comma || type === TokenType.EOF) {
+      if (type === TokenType.EOF && !words.length && !families.length) return []
+      if (!words.length) throw new Error('Invalid font-family list')
+      families.push(words.join(' '))
+      words = []
+      quoted = false
+    } else if (!quoted && type === TokenType.Ident) {
+      words.push(token[4].value)
+    } else if (!words.length && type === TokenType.String) {
+      words.push(token[4].value)
+      quoted = true
+    } else {
+      throw new Error('Invalid font-family list')
+    }
+  }
+
+  return families
 }
 
 export function findFirstAvailableFontFamily(

@@ -94,7 +94,7 @@ commit it in a subsequent commit.
 - [jsPDF](https://github.com/MrRio/jsPDF)
 - [svgpath](https://github.com/fontello/svgpath)
 - [cssesc](https://github.com/mathiasbynens/cssesc)
-- [font-family-papandreou](https://github.com/hanamura/font-family)
+- [@csstools/css-tokenizer](https://github.com/csstools/postcss-plugins/tree/main/packages/css-tokenizer)
 - [specificity](https://github.com/keeganstreet/specificity)
 
 ## License
