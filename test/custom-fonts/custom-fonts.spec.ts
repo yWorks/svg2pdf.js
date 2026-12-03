@@ -17,11 +17,16 @@ describe('custom-fonts', () => {
     ])
   })
 
+  it('keeps an escaped comma inside an unquoted family name', () => {
+    expect(parseFontFamilies(String.raw`A\,B, serif`)).toEqual(['A,B', 'serif'])
+  })
+
   it.each([
     'Batang',
     '바탕, Batang, serif',
     '"Missing, Font", 바탕, Batang, serif',
-    String.raw`Missing\, Font, 바탕, \42 atang, serif`
+    String.raw`Missing\, Font, 바탕, \42 atang, serif`,
+    String.raw`"Ba\74 ang", serif`
   ])('embeds the registered font selected by %s', async familyList => {
     const { svgElement, width, height } = await loadSvg('/test/custom-fonts/custom-fonts.svg')
     svgElement.querySelector('text')!.setAttribute('font-family', familyList)
