@@ -2,11 +2,11 @@ import { Context } from './context/context'
 import { getAttribute, nodeIs } from './utils/node'
 import { toPixels } from './utils/misc'
 import { parseColor, parseFloats } from './utils/parsing'
-import FontFamily from 'font-family-papandreou'
 import { SvgNode } from './nodes/svgnode'
 import {
   combineFontStyleAndFontWeight,
   findFirstAvailableFontFamily,
+  parseFontFamilies,
   fontAliases
 } from './utils/fonts'
 import { parseFill } from './fill/parseFill'
@@ -129,7 +129,7 @@ export function parseAttributes(context: Context, svgNode: SvgNode, node?: Eleme
 
   const fontFamily = getAttribute(domNode, context.styleSheets, 'font-family')
   if (fontFamily) {
-    const fontFamilies = FontFamily.parse(fontFamily)
+    const fontFamilies = parseFontFamilies(fontFamily)
     context.attributeState.fontFamily = findFirstAvailableFontFamily(
       context.attributeState,
       fontFamilies,
