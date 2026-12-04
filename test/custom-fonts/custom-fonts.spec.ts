@@ -21,6 +21,14 @@ describe('custom-fonts', () => {
     expect(parseFontFamilies(String.raw`A\,B, serif`)).toEqual(['A,B', 'serif'])
   })
 
+  it('skips comments between words and keeps comment text inside quotes', () => {
+    expect(parseFontFamilies('Foo/* comment */Bar, "/* literal */", serif')).toEqual([
+      'Foo Bar',
+      '/* literal */',
+      'serif'
+    ])
+  })
+
   it.each([
     'Batang',
     '바탕, Batang, serif',
