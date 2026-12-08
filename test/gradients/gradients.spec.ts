@@ -37,4 +37,13 @@ describe('gradients', () => {
     await svg2pdf(svgElement, pdf, { loadExternalStyleSheets: true })
     await expect(pdf.output('arraybuffer')).toMatchPdfSnapshot('./gradient-units.pdf')
   })
+
+  it('gradient-repeated-edge-stops', async () => {
+    const { svgElement, width, height } = await loadSvg(
+      '/test/gradients/gradient-repeated-edge-stops.svg'
+    )
+    const pdf = new jsPDF(width > height ? 'l' : 'p', 'pt', [width, height])
+    await svg2pdf(svgElement, pdf, { loadExternalStyleSheets: true })
+    await expect(pdf.output('arraybuffer')).toMatchPdfSnapshot('./gradient-repeated-edge-stops.pdf')
+  })
 })
