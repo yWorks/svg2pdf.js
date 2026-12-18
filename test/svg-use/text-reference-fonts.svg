@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="490" viewBox="0 0 760 490">
+  <defs>
+    <text id="explicit" x="30" font-family="Helvetica" font-size="16">Explicit font at sixteen</text>
+    <text id="from-use" x="30" font-family="Helvetica">Inherited font from use</text>
+  </defs>
+
+  <g font-size="34">
+    <text id="preview" x="30" y="52" font-family="Helvetica">Counting wide glyphs ABCD</text>
+  </g>
+  <use href="#preview" y="90" font-size="34"/>
+  <use href="#preview" y="165" font-size="34"/>
+
+  <use href="#explicit" y="265" font-size="34"/>
+  <use href="#explicit" y="303" font-size="34"/>
+  <text x="30" y="341" font-family="Helvetica" font-size="16">Explicit font at sixteen</text>
+
+  <use href="#from-use" y="406" font-size="34"/>
+  <text x="30" y="469" font-family="Helvetica" font-size="34">Inherited font from use</text>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+  width="320" height="360" viewBox="0 0 320 360">
+  <style>.anchored { font-family: Helvetica; font-size: 19px; text-anchor: middle; }</style>
+  <defs>
+    <text id="definition" font-family="Helvetica" font-size="18">Definition text</text>
+    <text id="anchored" class="anchored" transform="rotate(12)">Anchored heading</text>
+    <text id="spans" font-family="Helvetica" font-size="18" text-anchor="end">
+      Span one<tspan dx="2px" dy="4px" font-size="16px"> and two</tspan>
+    </text>
+    <clipPath id="short"><rect x="0" y="-25" width="36" height="32"/></clipPath>
+    <text id="clipped" font-family="Helvetica" font-size="18" clip-path="url(#short)">Clip this label</text>
+    <rect id="shape" width="33" height="7"/>
+  </defs>
+  <text id="direct" x="30" y="30" font-family="Helvetica" font-size="18">Direct control</text>
+  <use href="#definition" x="30" y="65"/>
+  <use xlink:href="#definition" x="30" y="100"/>
+  <use href="#direct" y="105"/>
+  <use href="#anchored" x="150" y="175"/>
+  <text class="anchored" transform="translate(150,225) rotate(12)">Anchored heading</text>
+  <use href="#spans" x="265" y="270"/>
+  <use href="#clipped" x="35" y="313"/>
+  <text font-family="Helvetica" font-size="18" transform="translate(170,313)" clip-path="url(#short)">Clip this label</text>
+  <use href="#shape" x="35" y="335"/>
+</svg>
