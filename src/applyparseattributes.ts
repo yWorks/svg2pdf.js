@@ -14,7 +14,12 @@ import { ColorFill } from './fill/ColorFill'
 import { GState } from 'jspdf'
 import { RGBColor } from './utils/rgbcolor'
 
-export function parseAttributes(context: Context, svgNode: SvgNode, node?: Element): void {
+export function parseAttributes(
+  context: Context,
+  svgNode: SvgNode,
+  node?: Element,
+  fontSizeBase?: number
+): void {
   const domNode = node || svgNode.element
   // update color first so currentColor becomes available for this node
   const color = getAttribute(domNode, context.styleSheets, 'color')
@@ -139,8 +144,7 @@ export function parseAttributes(context: Context, svgNode: SvgNode, node?: Eleme
 
   const fontSize = getAttribute(domNode, context.styleSheets, 'font-size')
   if (fontSize) {
-    const pdfFontSize = context.pdf.getFontSize()
-    context.attributeState.fontSize = toPixels(fontSize, pdfFontSize)
+    context.attributeState.fontSize = toPixels(fontSize, fontSizeBase ?? context.pdf.getFontSize())
   }
 
   const alignmentBaseline =

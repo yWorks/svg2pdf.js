@@ -1,5 +1,5 @@
 import { Context } from '../context/context'
-import { TextChunk } from '../textchunk'
+import { TextChunk, TextRun } from '../textchunk'
 import { defaultBoundingBox } from '../utils/bbox'
 import { mapAlignmentBaseline, toPixels } from '../utils/misc'
 import { getAttribute, nodeIs, svgNodeAndChildrenVisible } from '../utils/node'
@@ -13,10 +13,10 @@ import {
   trimLeft
 } from '../utils/text'
 import { GraphicsNode } from './graphicsnode'
-import { Rect } from '../utils/geometry'
+import { multVecMatrix, Rect } from '../utils/geometry'
 import { Matrix } from 'jspdf'
 import { SvgNode } from './svgnode'
-import { parseAttributes } from '../applyparseattributes'
+import { applyAttributes, parseAttributes } from '../applyparseattributes'
 
 interface TrimInfo {
   prevText: string
@@ -31,9 +31,9 @@ export class TextNode extends GraphicsNode {
     context: Context,
     textChunks: { type: 'x' | 'y' | ''; chunk: TextChunk }[],
     currentTextSegment: TextChunk,
-    trimInfo: TrimInfo
+    trimInfo: TrimInfo,
+    pdfFontSize: number
   ): boolean {
-    const pdfFontSize = context.pdf.getFontSize()
     const shouldPreserve =
       context.attributeState.xmlSpace === 'preserve' || context.attributeState.whiteSpace === 'pre'
     let firstText = true,
@@ -105,25 +105,33 @@ export class TextNode extends GraphicsNode {
         }
 
         const childContext = context.clone()
-        parseAttributes(childContext, textNode, tSpan)
+        parseAttributes(childContext, textNode, tSpan, pdfFontSize)
 
-        this.processTSpans(textNode, tSpan, childContext, textChunks, currentTextSegment, trimInfo)
+        this.processTSpans(
+          textNode,
+          tSpan,
+          childContext,
+          textChunks,
+          currentTextSegment,
+          trimInfo,
+          pdfFontSize
+        )
       }
     }
 
     return initialSpace
   }
 
-  protected async renderCore(context: Context): Promise<void> {
-    context.pdf.saveGraphicsState()
-
-    let xOffset = 0
+  private layout(
+    context: Context,
+    pdfFontSize: number,
+    visit: (run: TextRun, charSpace: number, span: boolean) => void
+  ): void {
     let charSpace = 0
     // If string starts with XML whitespace then for charSpace calculations
     // need to treat it as if it contains one extra character
     let lengthAdjustment = 1
 
-    const pdfFontSize = context.pdf.getFontSize()
     const textX = toPixels(this.element.getAttribute('x'), pdfFontSize)
     const textY = toPixels(this.element.getAttribute('y'), pdfFontSize)
 
@@ -139,38 +147,32 @@ export class TextNode extends GraphicsNode {
       const textContent = this.element.textContent || ''
       const trimmedText = transformXmlSpace(textContent, context.attributeState)
       const transformedText = transformText(this.element, trimmedText, context)
-      xOffset = context.textMeasure.getTextOffset(transformedText, context.attributeState)
+      const xOffset = context.textMeasure.getTextOffset(transformedText, context.attributeState)
+      const width = context.textMeasure.measureTextWidth(transformedText, context.attributeState)
 
       if (textLength > 0) {
-        const defaultSize = context.textMeasure.measureTextWidth(
-          transformedText,
-          context.attributeState
-        )
         const shouldPreserve =
           context.attributeState.xmlSpace === 'preserve' ||
           context.attributeState.whiteSpace === 'pre'
         if (!shouldPreserve && textContent.match(/^[ \t\r\n]/)) {
           lengthAdjustment = 0
         }
-        charSpace = (textLength - defaultSize) / (transformedText.length - lengthAdjustment) || 0
+        charSpace = (textLength - width) / (transformedText.length - lengthAdjustment) || 0
       }
 
       if (visibility === 'visible') {
-        const alignmentBaseline = context.attributeState.alignmentBaseline
-        const textRenderingMode = getTextRenderingMode(context.attributeState)
-        context.pdf.text(transformedText, textX + dx - xOffset, textY + dy, {
-          baseline: mapAlignmentBaseline(alignmentBaseline),
-          angle: context.transform,
-          renderingMode: textRenderingMode === 'fill' ? void 0 : textRenderingMode,
-          charSpace: charSpace === 0 ? void 0 : charSpace
-        })
-        const textBottom = textY + dy + 0.1 * pdfFontSize
-        this.boundingBox = [
-          textX + dx - xOffset,
-          textBottom - pdfFontSize,
-          context.textMeasure.measureTextWidth(transformedText, context.attributeState),
-          pdfFontSize
-        ]
+        visit(
+          {
+            element: this.element,
+            context,
+            text: transformedText,
+            x: textX + dx - xOffset,
+            y: textY + dy,
+            width
+          },
+          charSpace,
+          false
+        )
       }
     } else {
       // otherwise loop over tspans and position each relative to the previous one
@@ -190,7 +192,8 @@ export class TextNode extends GraphicsNode {
         textChunks,
         currentTextSegment,
         // Set prevText to ' ' so any spaces on left of <text> are trimmed
-        { prevText: ' ', prevContext: context }
+        { prevText: ' ', prevContext: context },
+        pdfFontSize
       )
 
       lengthAdjustment = initialSpace ? 0 : 1
@@ -226,13 +229,99 @@ export class TextNode extends GraphicsNode {
           } else if (type === 'y') {
             chunk.setY(lastPositions[1])
           }
-          return chunk.put(context, charSpace)
+          return chunk.layout(context, charSpace, run => visit(run, charSpace, true))
         },
         [0, 0]
       )
     }
+  }
+
+  protected async renderCore(context: Context): Promise<void> {
+    context.pdf.saveGraphicsState()
+
+    const pdfFontSize = context.pdf.getFontSize()
+    this.layout(context, pdfFontSize, (run, charSpace, span) => {
+      if (span) {
+        context.pdf.saveGraphicsState()
+        applyAttributes(run.context, context, run.element)
+      }
+      const textRenderingMode = getTextRenderingMode(run.context.attributeState)
+      context.pdf.text(run.text, run.x, run.y, {
+        baseline: mapAlignmentBaseline(run.context.attributeState.alignmentBaseline),
+        angle: context.transform,
+        renderingMode: textRenderingMode === 'fill' ? void 0 : textRenderingMode,
+        charSpace: charSpace === 0 ? void 0 : charSpace
+      })
+      if (span) {
+        context.pdf.restoreGraphicsState()
+      } else {
+        const textBottom = run.y + 0.1 * pdfFontSize
+        this.boundingBox = [run.x, textBottom - pdfFontSize, run.width, pdfFontSize]
+      }
+    })
 
     context.pdf.restoreGraphicsState()
+  }
+
+  getReferenceBoundingBox(parentContext: Context): Rect {
+    if (!this.isVisible(parentContext.attributeState.visibility !== 'hidden', parentContext)) {
+      return [0, 0, 0, 0]
+    }
+
+    const context = this.createRenderContext(parentContext)
+    // Match the font size applyAttributes will set before rendering the form.
+    const pdfFontSize =
+      context.attributeState.fontSize === parentContext.attributeState.fontSize
+        ? context.pdf.getFontSize()
+        : context.attributeState.fontSize * context.pdf.internal.scaleFactor
+
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    this.layout(context, pdfFontSize, (run, charSpace) => {
+      if (!run.text) {
+        return
+      }
+      const fontSize = run.context.attributeState.fontSize
+      const descent = fontSize * (context.pdf.getLineHeightFactor() - 1)
+      const baseline = mapAlignmentBaseline(run.context.attributeState.alignmentBaseline)
+      let y = run.y
+      switch (baseline) {
+        case 'bottom':
+          y -= descent
+          break
+        case 'top':
+          y += fontSize - descent
+          break
+        case 'hanging':
+          y += fontSize - 2 * descent
+          break
+        case 'middle':
+          y += fontSize / 2 - descent
+          break
+      }
+
+      const spacing = (run.text.length - 1) * (charSpace || 0)
+      const left = run.x + Math.min(0, spacing)
+      const right = run.x + run.width + Math.max(0, spacing)
+      // Use the glyph run's line box, then enclose it in the form's coordinate space.
+      const top = y - fontSize
+      const bottom = y + descent
+      for (const corner of [
+        [left, top],
+        [right, top],
+        [right, bottom],
+        [left, bottom]
+      ]) {
+        const [x, y] = multVecMatrix(corner, context.transform)
+        minX = Math.min(minX, x)
+        minY = Math.min(minY, y)
+        maxX = Math.max(maxX, x)
+        maxY = Math.max(maxY, y)
+      }
+    })
+    return Number.isFinite(minX) ? [minX, minY, maxX - minX, maxY - minY] : [0, 0, 0, 0]
   }
 
   isVisible(parentVisible: boolean, context: Context): boolean {
