@@ -90,6 +90,20 @@ export abstract class Gradient extends NonRenderedNode {
       }
     })
 
+    // jsPDF interpolates linearly between neighbouring stops, so stops sharing the offset 0 (or 1)
+    // would be smeared into a visible ramp. As in the SVG spec, only the latter stop at 0 and the
+    // former stop at 1 are ever painted, so the outer duplicates are dropped.
+    while (stops.length > 1 && stops[0].offset <= 0 && stops[1].offset <= 0) {
+      stops.shift()
+    }
+    while (
+      stops.length > 1 &&
+      stops[stops.length - 1].offset >= 1 &&
+      stops[stops.length - 2].offset >= 1
+    ) {
+      stops.pop()
+    }
+
     return (this.stops = stops)
   }
 
