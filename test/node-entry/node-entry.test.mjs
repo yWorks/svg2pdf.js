@@ -15,8 +15,8 @@ function withConsumer(files, fn) {
   const dir = mkdtempSync(join(tmpdir(), 'svg2pdf-consumer-'))
   try {
     mkdirSync(join(dir, 'node_modules'))
-    symlinkSync(root, join(dir, 'node_modules', 'svg2pdf.js'), 'dir')
-    symlinkSync(join(root, 'node_modules', 'jspdf'), join(dir, 'node_modules', 'jspdf'), 'dir')
+    symlinkSync(root, join(dir, 'node_modules', 'svg2pdf.js'), 'junction')
+    symlinkSync(join(root, 'node_modules', 'jspdf'), join(dir, 'node_modules', 'jspdf'), 'junction')
     for (const [name, source] of Object.entries(files)) writeFileSync(join(dir, name), source)
     return fn(dir)
   } finally {
