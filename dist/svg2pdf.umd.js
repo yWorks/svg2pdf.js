@@ -1,7 +1,7 @@
 /**
  * The MIT License (MIT)
  *
- * Copyright (c) 2015-2026 yWorks GmbH
+ * Copyright (c) 2015-2027 yWorks GmbH
  * Copyright (c) 2013-2015 by Vitaly Puzrin
  *
  *
@@ -1076,255 +1076,6 @@
         }
     }
 
-    var fontFamilyPapandreou;
-    var hasRequiredFontFamilyPapandreou;
-
-    function requireFontFamilyPapandreou () {
-    	if (hasRequiredFontFamilyPapandreou) return fontFamilyPapandreou;
-    	hasRequiredFontFamilyPapandreou = 1;
-    	// parse
-    	// =====
-
-    	// states
-    	// ------
-
-    	var PLAIN                = 0;
-    	var STRINGS              = 1;
-    	var ESCAPING             = 2;
-    	var IDENTIFIER           = 3;
-    	var SEPARATING           = 4;
-    	var SPACEAFTERIDENTIFIER = 5;
-
-    	// patterns
-    	// --------
-
-    	var identifierPattern = /[a-z0-9_-]/i;
-    	var spacePattern      = /[\s\t]/;
-
-    	// ---
-
-    	var parse = function(str) {
-
-    	  // vars
-    	  // ----
-
-    	  var starting = true;
-    	  var state    = PLAIN;
-    	  var buffer   = '';
-    	  var i        = 0;
-    	  var quote;
-    	  var c;
-
-    	  // result
-    	  // ------
-
-    	  var names  = [];
-
-    	  // parse
-    	  // -----
-
-    	  while (true) {
-
-    	    c = str[i];
-
-    	    if (state === PLAIN) {
-
-    	      if (!c && starting) {
-
-    	        break;
-
-    	      } else if (!c && !starting) {
-
-    	        throw new Error('Parse error');
-
-    	      } else if (c === '"' || c === "'") {
-
-    	        quote = c;
-    	        state = STRINGS;
-    	        starting = false;
-
-    	      } else if (spacePattern.test(c)) ; else if (identifierPattern.test(c)) {
-
-    	        state = IDENTIFIER;
-    	        starting = false;
-    	        i--;
-
-    	      } else {
-
-    	        throw new Error('Parse error');
-
-    	      }
-
-    	    } else if (state === STRINGS) {
-
-    	      if (!c) {
-
-    	        throw new Error('Parse Error');
-
-    	      } else if (c === "\\") {
-
-    	        state = ESCAPING;
-
-    	      } else if (c === quote) {
-
-    	        names.push(buffer);
-    	        buffer = '';
-    	        state = SEPARATING;
-
-    	      } else {
-
-    	        buffer += c;
-
-    	      }
-
-    	    } else if (state === ESCAPING) {
-
-    	      if (c === quote || c === "\\") {
-
-    	        buffer += c;
-    	        state = STRINGS;
-
-    	      } else {
-
-    	        throw new Error('Parse error');
-
-    	      }
-
-    	    } else if (state === IDENTIFIER) {
-
-    	      if (!c) {
-
-    	        names.push(buffer);
-    	        break;
-
-    	      } else if (identifierPattern.test(c)) {
-
-    	        buffer += c;
-
-    	      } else if (c === ',') {
-
-    	        names.push(buffer);
-    	        buffer = '';
-    	        state = PLAIN;
-
-    	      } else if (spacePattern.test(c)) {
-
-    	        state = SPACEAFTERIDENTIFIER;
-    	      } else {
-
-    	        throw new Error('Parse error');
-
-    	      }
-    	    } else if (state === SPACEAFTERIDENTIFIER) {
-
-    	      if (!c) {
-
-    	        names.push(buffer);
-    	        break;
-
-    	      } else if (identifierPattern.test(c)) {
-
-    	        buffer += ' ' + c;
-    	        state = IDENTIFIER;
-
-    	      } else if (c === ',') {
-
-    	        names.push(buffer);
-    	        buffer = '';
-    	        state = PLAIN;
-
-    	      } else if (spacePattern.test(c)) ; else {
-
-    	        throw new Error('Parse error');
-
-    	      }
-
-    	    } else if (state === SEPARATING) {
-
-    	      if (!c) {
-
-    	        break;
-
-    	      } else if (c === ',') {
-
-    	        state = PLAIN;
-
-    	      } else if (spacePattern.test(c)) ; else {
-
-    	        throw new Error('Parse error');
-
-    	      }
-
-    	    }
-
-    	    i++;
-
-    	  }
-
-    	  // result
-    	  // ------
-
-    	  return names;
-
-    	};
-
-    	// stringify
-    	// =========
-
-    	// pattern
-    	// -------
-
-    	var stringsPattern = /[^a-z0-9_-]/i;
-
-    	// ---
-
-    	var stringify = function(names, options) {
-
-    	  // quote
-    	  // -----
-
-    	  var quote = options && options.quote || '"';
-    	  if (quote !== '"' && quote !== "'") {
-    	    throw new Error('Quote must be `\'` or `"`');
-    	  }
-    	  var quotePattern = new RegExp(quote, 'g');
-
-    	  // stringify
-    	  // ---------
-
-    	  var safeNames = [];
-
-    	  for (var i = 0; i < names.length; ++i) {
-    	    var name = names[i];
-
-    	    if (stringsPattern.test(name)) {
-    	      name = name
-    	        .replace(/\\/g, "\\\\")
-    	        .replace(quotePattern, "\\" + quote);
-    	      name = quote + name + quote;
-    	    }
-    	    safeNames.push(name);
-    	  }
-
-    	  // result
-    	  // ------
-
-    	  return safeNames.join(', ');
-    	};
-
-    	// export
-    	// ======
-
-    	fontFamilyPapandreou = {
-    	  parse:     parse,
-    	  stringify: stringify,
-    	};
-    	return fontFamilyPapandreou;
-    }
-
-    var fontFamilyPapandreouExports = requireFontFamilyPapandreou();
-    var FontFamily = /*@__PURE__*/getDefaultExportFromCjs(fontFamilyPapandreouExports);
-
     var fontAliases = {
         'sans-serif': 'helvetica',
         verdana: 'helvetica',
@@ -1336,6 +1087,60 @@
         cursive: 'times',
         fantasy: 'times'
     };
+    function unescapeFontFamily(value) {
+        return value.replace(/\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\r\n\f])?|(\r\n|[\s\S]))/gi, function (_, hex, escaped) {
+            if (!hex)
+                return /^[\r\n\f]/.test(escaped) ? '' : escaped;
+            var codePoint = parseInt(hex, 16);
+            if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+                return '\ufffd';
+            }
+            if (codePoint <= 0xffff)
+                return String.fromCharCode(codePoint);
+            var supplementary = codePoint - 0x10000;
+            return String.fromCharCode(0xd800 + (supplementary >> 10), 0xdc00 + (supplementary & 0x3ff));
+        });
+    }
+    function parseFontFamilies(value) {
+        var families = [];
+        var words = [];
+        var quoted = false;
+        // Match whole quoted strings and escaped characters before looking for separators.
+        var tokens = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\/\*[\s\S]*?(?:\*\/|$)|(?:\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\r\n\f])?|[^\r\n\f])|[\w-]|(?!\s)[\u0080-\uffff])+|,|\s+/gi;
+        var offset = 0;
+        while (offset < value.length) {
+            var match = tokens.exec(value);
+            if (!match || match.index !== offset)
+                throw new Error('Invalid font-family list');
+            offset = tokens.lastIndex;
+            var token = match[0];
+            if (!token.trim() || token.slice(0, 2) === '/*')
+                continue;
+            if (token === ',') {
+                if (!words.length)
+                    throw new Error('Invalid font-family list');
+                families.push(words.join(' '));
+                words = [];
+                quoted = false;
+            }
+            else if (token[0] === '"' || token[0] === "'") {
+                if (words.length)
+                    throw new Error('Invalid font-family list');
+                words.push(unescapeFontFamily(token.slice(1, -1)));
+                quoted = true;
+            }
+            else {
+                if (quoted)
+                    throw new Error('Invalid font-family list');
+                words.push(unescapeFontFamily(token));
+            }
+        }
+        if (words.length)
+            families.push(words.join(' '));
+        else if (families.length)
+            throw new Error('Invalid font-family list');
+        return families;
+    }
     function findFirstAvailableFontFamily(attributeState, fontFamilies, context) {
         var fontType = combineFontStyleAndFontWeight(attributeState.fontStyle, attributeState.fontWeight);
         var availableFonts = context.pdf.getFontList();
@@ -1673,6 +1478,17 @@
                     });
                 }
             });
+            // jsPDF interpolates linearly between neighbouring stops, so stops sharing the offset 0 (or 1)
+            // would be smeared into a visible ramp. As in the SVG spec, only the latter stop at 0 and the
+            // former stop at 1 are ever painted, so the outer duplicates are dropped.
+            while (stops.length > 1 && stops[0].offset <= 0 && stops[1].offset <= 0) {
+                stops.shift();
+            }
+            while (stops.length > 1 &&
+                stops[stops.length - 1].offset >= 1 &&
+                stops[stops.length - 2].offset >= 1) {
+                stops.pop();
+            }
             return (this.stops = stops);
         };
         Gradient.prototype.getBoundingBoxCore = function (context) {
@@ -2067,7 +1883,7 @@
         }
         var fontFamily = getAttribute(domNode, context.styleSheets, 'font-family');
         if (fontFamily) {
-            var fontFamilies = FontFamily.parse(fontFamily);
+            var fontFamilies = parseFontFamilies(fontFamily);
             context.attributeState.fontFamily = findFirstAvailableFontFamily(context.attributeState, fontFamilies, context);
         }
         var fontSize = getAttribute(domNode, context.styleSheets, 'font-size');

@@ -1,7 +1,7 @@
 /**
  * The MIT License (MIT)
  *
- * Copyright (c) 2015-2026 yWorks GmbH
+ * Copyright (c) 2015-2027 yWorks GmbH
  * Copyright (c) 2013-2015 by Vitaly Puzrin
  *
  *
@@ -25,7 +25,6 @@
  */
 
 import cssEsc from 'cssesc';
-import FontFamily from 'font-family-papandreou';
 import { jsPDF, GState, ShadingPattern, TilingPattern } from 'jspdf';
 import SvgPath from 'svgpath';
 import { compare } from 'specificity';
@@ -962,6 +961,60 @@ var fontAliases = {
     cursive: 'times',
     fantasy: 'times'
 };
+function unescapeFontFamily(value) {
+    return value.replace(/\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\r\n\f])?|(\r\n|[\s\S]))/gi, function (_, hex, escaped) {
+        if (!hex)
+            return /^[\r\n\f]/.test(escaped) ? '' : escaped;
+        var codePoint = parseInt(hex, 16);
+        if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+            return '\ufffd';
+        }
+        if (codePoint <= 0xffff)
+            return String.fromCharCode(codePoint);
+        var supplementary = codePoint - 0x10000;
+        return String.fromCharCode(0xd800 + (supplementary >> 10), 0xdc00 + (supplementary & 0x3ff));
+    });
+}
+function parseFontFamilies(value) {
+    var families = [];
+    var words = [];
+    var quoted = false;
+    // Match whole quoted strings and escaped characters before looking for separators.
+    var tokens = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\/\*[\s\S]*?(?:\*\/|$)|(?:\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\r\n\f])?|[^\r\n\f])|[\w-]|(?!\s)[\u0080-\uffff])+|,|\s+/gi;
+    var offset = 0;
+    while (offset < value.length) {
+        var match = tokens.exec(value);
+        if (!match || match.index !== offset)
+            throw new Error('Invalid font-family list');
+        offset = tokens.lastIndex;
+        var token = match[0];
+        if (!token.trim() || token.slice(0, 2) === '/*')
+            continue;
+        if (token === ',') {
+            if (!words.length)
+                throw new Error('Invalid font-family list');
+            families.push(words.join(' '));
+            words = [];
+            quoted = false;
+        }
+        else if (token[0] === '"' || token[0] === "'") {
+            if (words.length)
+                throw new Error('Invalid font-family list');
+            words.push(unescapeFontFamily(token.slice(1, -1)));
+            quoted = true;
+        }
+        else {
+            if (quoted)
+                throw new Error('Invalid font-family list');
+            words.push(unescapeFontFamily(token));
+        }
+    }
+    if (words.length)
+        families.push(words.join(' '));
+    else if (families.length)
+        throw new Error('Invalid font-family list');
+    return families;
+}
 function findFirstAvailableFontFamily(attributeState, fontFamilies, context) {
     var fontType = combineFontStyleAndFontWeight(attributeState.fontStyle, attributeState.fontWeight);
     var availableFonts = context.pdf.getFontList();
@@ -1299,6 +1352,17 @@ var Gradient = /** @class */ (function (_super) {
                 });
             }
         });
+        // jsPDF interpolates linearly between neighbouring stops, so stops sharing the offset 0 (or 1)
+        // would be smeared into a visible ramp. As in the SVG spec, only the latter stop at 0 and the
+        // former stop at 1 are ever painted, so the outer duplicates are dropped.
+        while (stops.length > 1 && stops[0].offset <= 0 && stops[1].offset <= 0) {
+            stops.shift();
+        }
+        while (stops.length > 1 &&
+            stops[stops.length - 1].offset >= 1 &&
+            stops[stops.length - 2].offset >= 1) {
+            stops.pop();
+        }
         return (this.stops = stops);
     };
     Gradient.prototype.getBoundingBoxCore = function (context) {
@@ -1693,7 +1757,7 @@ function parseAttributes(context, svgNode, node) {
     }
     var fontFamily = getAttribute(domNode, context.styleSheets, 'font-family');
     if (fontFamily) {
-        var fontFamilies = FontFamily.parse(fontFamily);
+        var fontFamilies = parseFontFamilies(fontFamily);
         context.attributeState.fontFamily = findFirstAvailableFontFamily(context.attributeState, fontFamilies, context);
     }
     var fontSize = getAttribute(domNode, context.styleSheets, 'font-size');
