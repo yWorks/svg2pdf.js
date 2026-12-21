@@ -10,13 +10,7 @@ export abstract class RenderedNode extends SvgNode {
       return
     }
 
-    const context = parentContext.clone()
-    context.transform = context.pdf.matrixMult(
-      this.computeNodeTransform(context),
-      parentContext.transform
-    )
-
-    parseAttributes(context, this)
+    const context = this.createRenderContext(parentContext)
 
     const clipPathAttribute = getAttribute(this.element, context.styleSheets, 'clip-path')
     let hasClipPath = clipPathAttribute && clipPathAttribute !== 'none'
@@ -47,6 +41,17 @@ export abstract class RenderedNode extends SvgNode {
     if (hasClipPath) {
       context.pdf.restoreGraphicsState()
     }
+  }
+
+  protected createRenderContext(parentContext: Context): Context {
+    const context = parentContext.clone()
+    context.transform = context.pdf.matrixMult(
+      this.computeNodeTransform(context),
+      parentContext.transform
+    )
+
+    parseAttributes(context, this)
+    return context
   }
 
   protected abstract renderCore(context: Context): Promise<void>

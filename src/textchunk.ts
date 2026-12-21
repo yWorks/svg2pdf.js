@@ -1,10 +1,18 @@
 import { Context } from './context/context'
-import { getTextRenderingMode, trimRight } from './utils/text'
-import { mapAlignmentBaseline, toPixels } from './utils/misc'
-import { applyAttributes } from './applyparseattributes'
+import { trimRight } from './utils/text'
+import { toPixels } from './utils/misc'
 import { TextNode } from './nodes/text'
 import { Point } from './utils/geometry'
 import { nodeIs } from './utils/node'
+
+export interface TextRun {
+  element: Element
+  context: Context
+  text: string
+  x: number
+  y: number
+  width: number
+}
 
 /**
  * @param {string} textAnchor
@@ -73,13 +81,12 @@ export class TextChunk {
     }
   }
 
-  put(context: Context, charSpace: number): Point {
+  layout(context: Context, charSpace: number, visit: (run: TextRun) => void): Point {
     let i, textNode, textNodeContext, textMeasure
 
     const alreadySeen: Element[] = []
 
-    const xs = [],
-      ys = []
+    const runs: TextRun[] = []
     let currentTextX = this.originX,
       currentTextY = this.originY
     let minX = currentTextX,
@@ -110,8 +117,14 @@ export class TextChunk {
         }
       }
 
-      xs[i] = x
-      ys[i] = y
+      runs.push({
+        element: textNode,
+        context: textNodeContext,
+        text: this.texts[i],
+        x,
+        y,
+        width: textMeasure.width
+      })
 
       currentTextX = x + textMeasure.width + textMeasure.length * charSpace
 
@@ -134,29 +147,12 @@ export class TextChunk {
         break
     }
 
-    for (i = 0; i < this.textNodes.length; i++) {
-      textNode = this.textNodes[i]
-      textNodeContext = this.contexts[i]
-
-      if (textNode.nodeName !== '#text') {
-        if (textNodeContext.attributeState.visibility === 'hidden') {
-          continue
-        }
+    for (const run of runs) {
+      if (run.element.nodeName !== '#text' && run.context.attributeState.visibility === 'hidden') {
+        continue
       }
-
-      context.pdf.saveGraphicsState()
-      applyAttributes(textNodeContext, context, textNode)
-
-      const alignmentBaseline = textNodeContext.attributeState.alignmentBaseline
-      const textRenderingMode = getTextRenderingMode(textNodeContext.attributeState)
-      context.pdf.text(this.texts[i], xs[i] - textOffset, ys[i], {
-        baseline: mapAlignmentBaseline(alignmentBaseline),
-        angle: context.transform,
-        renderingMode: textRenderingMode === 'fill' ? void 0 : textRenderingMode,
-        charSpace: charSpace === 0 ? void 0 : charSpace
-      })
-
-      context.pdf.restoreGraphicsState()
+      run.x -= textOffset
+      visit(run)
     }
 
     return [currentTextX, currentTextY]

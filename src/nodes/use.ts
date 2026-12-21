@@ -7,6 +7,7 @@ import { computeViewBoxTransform } from '../utils/transform'
 import { parseFloats } from '../utils/parsing'
 import { SvgNode } from './svgnode'
 import { Symbol } from './symbol'
+import { TextNode } from './text'
 import { Viewport } from '../context/viewport'
 import { AttributeState } from '../context/attributestate'
 
@@ -62,6 +63,13 @@ export class Use extends GraphicsNode {
     }
 
     const contextColors = AttributeState.getContextColors(context, true)
+    const referenceAttributes = Object.assign(AttributeState.default(), contextColors)
+    if (refNode instanceof TextNode) {
+      // Local text uses draw with the current font unless the referenced text overrides it.
+      // Measure against those same inherited font attributes before creating the form.
+      const { fontFamily, fontSize, fontStyle, fontWeight } = context.attributeState
+      Object.assign(referenceAttributes, { fontFamily, fontSize, fontStyle, fontWeight })
+    }
     const refContext = new Context(context.pdf, {
       refsHandler: context.refsHandler,
       styleSheets: context.styleSheets,
@@ -69,7 +77,7 @@ export class Use extends GraphicsNode {
       viewport: refNodeOpensViewport ? new Viewport(width!, height!) : context.viewport,
       svg2pdfParameters: context.svg2pdfParameters,
       textMeasure: context.textMeasure,
-      attributeState: Object.assign(AttributeState.default(), contextColors)
+      attributeState: referenceAttributes
     })
 
     await context.refsHandler.getRendered(id, contextColors, node =>
@@ -97,7 +105,11 @@ export class Use extends GraphicsNode {
     id: string,
     refContext: Context
   ): Promise<void> {
-    let bBox = node.getBoundingBox(refContext)
+    // A definition-only text node has not rendered yet, so it has no cached glyph bounds.
+    let bBox =
+      node instanceof TextNode
+        ? node.getReferenceBoundingBox(refContext)
+        : node.getBoundingBox(refContext)
 
     // The content of a PDF form object is implicitly clipped at its /BBox property.
     // SVG, however, applies its clip rect at the <use> attribute, which may modify it.
