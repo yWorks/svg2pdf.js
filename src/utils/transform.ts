@@ -104,14 +104,19 @@ export function parseTransform(
     if (match) {
       m = parseFloats(match[1])
       const a = (Math.PI * m[0]) / 180
+      const hasCenter = m[1] || m[2]
+      // rotate(a x y) is the same as translate(x y) rotate(a) translate(-x -y)
+      if (hasCenter) {
+        const t1 = context.pdf.Matrix(1, 0, 0, 1, m[1], m[2])
+        resultMatrix = context.pdf.matrixMult(t1, resultMatrix)
+      }
       resultMatrix = context.pdf.matrixMult(
         context.pdf.Matrix(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0),
         resultMatrix
       )
-      if (m[1] || m[2]) {
-        const t1 = context.pdf.Matrix(1, 0, 0, 1, m[1], m[2])
+      if (hasCenter) {
         const t2 = context.pdf.Matrix(1, 0, 0, 1, -m[1], -m[2])
-        resultMatrix = context.pdf.matrixMult(t2, context.pdf.matrixMult(resultMatrix, t1))
+        resultMatrix = context.pdf.matrixMult(t2, resultMatrix)
       }
       transformString = transformString.substr(match[0].length)
     }
