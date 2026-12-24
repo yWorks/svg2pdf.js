@@ -108,6 +108,9 @@ export class TextNode extends GraphicsNode {
         parseAttributes(childContext, textNode, tSpan)
 
         this.processTSpans(textNode, tSpan, childContext, textChunks, currentTextSegment, trimInfo)
+
+        // An absolute position on a descendant also applies to the text that follows it
+        currentTextSegment = textChunks[textChunks.length - 1].chunk
       }
     }
 
@@ -219,6 +222,7 @@ export class TextNode extends GraphicsNode {
       }
 
       // Put the textchunks
+      const alreadySeen: Element[] = []
       textChunks.reduce(
         (lastPositions, { type, chunk }) => {
           if (type === 'x') {
@@ -226,7 +230,7 @@ export class TextNode extends GraphicsNode {
           } else if (type === 'y') {
             chunk.setY(lastPositions[1])
           }
-          return chunk.put(context, charSpace)
+          return chunk.put(context, charSpace, alreadySeen)
         },
         [0, 0]
       )
