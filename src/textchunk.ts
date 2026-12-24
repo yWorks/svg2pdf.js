@@ -73,10 +73,12 @@ export class TextChunk {
     }
   }
 
-  put(context: Context, charSpace: number): Point {
+  /**
+   * @param alreadySeen The tSpans whose dx/dy have already been applied. Shared by all chunks of a text element, because
+   * the content of a tSpan can continue in another chunk.
+   */
+  put(context: Context, charSpace: number, alreadySeen: Element[]): Point {
     let i, textNode, textNodeContext, textMeasure
-
-    const alreadySeen: Element[] = []
 
     const xs = [],
       ys = []
