@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160">
+  <!-- scaled down, scaled up, relative size (not scaled) -->
+  <image x="10" y="10" width="64" height="64" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='200'%3E%3Crect%20width='200'%20height='200'%20fill='gold'/%3E%3Crect%20width='100'%20height='100'%20fill='red'/%3E%3C/svg%3E"/>
+  <image x="88" y="10" width="64" height="64" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='20px'%20height='20px'%3E%3Crect%20width='20'%20height='20'%20fill='gold'/%3E%3Crect%20width='10'%20height='10'%20fill='red'/%3E%3C/svg%3E"/>
+  <image x="166" y="10" width="64" height="64" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='100%25'%20height='100%25'%3E%3Crect%20width='40'%20height='40'%20fill='gold'/%3E%3Crect%20width='20'%20height='20'%20fill='red'/%3E%3C/svg%3E"/>
+  <!-- different aspect ratio: centered, aligned to the top, stretched -->
+  <image x="10" y="84" width="64" height="64" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='100'%3E%3Crect%20width='200'%20height='100'%20fill='gold'/%3E%3Crect%20width='100'%20height='50'%20fill='red'/%3E%3C/svg%3E"/>
+  <image x="88" y="84" width="64" height="64" preserveAspectRatio="xMinYMin" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='100'%3E%3Crect%20width='200'%20height='100'%20fill='gold'/%3E%3Crect%20width='100'%20height='50'%20fill='red'/%3E%3C/svg%3E"/>
+  <image x="166" y="84" width="64" height="64" preserveAspectRatio="none" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='100'%3E%3Crect%20width='200'%20height='100'%20fill='gold'/%3E%3Crect%20width='100'%20height='50'%20fill='red'/%3E%3C/svg%3E"/>
+</svg>

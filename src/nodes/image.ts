@@ -8,7 +8,9 @@ import { GraphicsNode } from './graphicsnode'
 import { Rect } from '../utils/geometry'
 import { Matrix } from 'jspdf'
 import { Viewport } from '../context/viewport'
+import { AttributeState } from '../context/attributestate'
 import { computeViewBoxTransform } from '../utils/transform'
+import { toPixels } from '../utils/misc'
 
 // groups: 1: mime-type (+ charset), 2: mime-type (w/o charset), 3: charset, 4: base64?, 5: body
 export const dataUriRegex =
@@ -73,6 +75,16 @@ export class ImageNode extends GraphicsNode {
         !svgElement.getAttribute('preserveAspectRatio')
       ) {
         svgElement.setAttribute('preserveAspectRatio', preserveAspectRatio || '')
+      }
+
+      if (!svgElement.hasAttribute('viewBox')) {
+        // without a viewBox, the width and height of the svg define its intrinsic size and aspect ratio
+        const fontSize = AttributeState.default().fontSize
+        const intrinsicWidth = toPixels(svgElement.getAttribute('width'), fontSize)
+        const intrinsicHeight = toPixels(svgElement.getAttribute('height'), fontSize)
+        if (intrinsicWidth > 0 && intrinsicHeight > 0) {
+          svgElement.setAttribute('viewBox', `0 0 ${intrinsicWidth} ${intrinsicHeight}`)
+        }
       }
 
       svgElement.setAttribute('x', String(x))
