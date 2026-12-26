@@ -34,6 +34,15 @@ describe('images', () => {
     await expect(pdf.output('arraybuffer')).toMatchPdfSnapshot('./image-svg-urls.pdf')
   })
 
+  it('image-svg-without-viewbox', async () => {
+    const { svgElement, width, height } = await loadSvg(
+      '/test/images/image-svg-without-viewbox.svg'
+    )
+    const pdf = new jsPDF(width > height ? 'l' : 'p', 'pt', [width, height])
+    await svg2pdf(svgElement, pdf, { loadExternalStyleSheets: true })
+    await expect(pdf.output('arraybuffer')).toMatchPdfSnapshot('./image-svg-without-viewbox.pdf')
+  })
+
   it('remote-images', async () => {
     const { svgElement, width, height } = await loadSvg('/test/images/remote-images.svg')
     const pdf = new jsPDF(width > height ? 'l' : 'p', 'pt', [width, height])
