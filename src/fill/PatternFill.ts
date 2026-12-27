@@ -37,6 +37,15 @@ export class PatternFill implements Fill {
       matrix: undefined
     }
 
+    const patternX =
+      parseFloat(getAttribute(this.pattern.element, context.styleSheets, 'x') || '0') || 0
+    const patternY =
+      parseFloat(getAttribute(this.pattern.element, context.styleSheets, 'y') || '0') || 0
+    const patternWidth =
+      parseFloat(getAttribute(this.pattern.element, context.styleSheets, 'width') || '0') || 0
+    const patternHeight =
+      parseFloat(getAttribute(this.pattern.element, context.styleSheets, 'height') || '0') || 0
+
     let bBox
     let patternUnitsMatrix = context.pdf.unitMatrix
     if (
@@ -44,16 +53,22 @@ export class PatternFill implements Fill {
       this.pattern.element.getAttribute('patternUnits')!.toLowerCase() === 'objectboundingbox'
     ) {
       bBox = forNode.getBoundingBox(context)
-      patternUnitsMatrix = context.pdf.Matrix(1, 0, 0, 1, bBox[0], bBox[1])
+      patternUnitsMatrix = context.pdf.Matrix(
+        1,
+        0,
+        0,
+        1,
+        bBox[0] + patternX * bBox[2],
+        bBox[1] + patternY * bBox[3]
+      )
 
-      const fillBBox = this.pattern.getBoundingBox(context)
-      const x = fillBBox[0] * bBox[0] || 0
-      const y = fillBBox[1] * bBox[1] || 0
-      const width = fillBBox[2] * bBox[2] || 0
-      const height = fillBBox[3] * bBox[3] || 0
-      patternData.boundingBox = [x, y, x + width, y + height]
+      const width = patternWidth * bBox[2] || 0
+      const height = patternHeight * bBox[3] || 0
+      patternData.boundingBox = [0, 0, width, height]
       patternData.xStep = width
       patternData.yStep = height
+    } else if (patternX || patternY) {
+      patternUnitsMatrix = context.pdf.Matrix(1, 0, 0, 1, patternX, patternY)
     }
 
     let patternContentUnitsMatrix = context.pdf.unitMatrix
@@ -65,12 +80,11 @@ export class PatternFill implements Fill {
       if (!bBox) bBox = forNode.getBoundingBox(context)
       patternContentUnitsMatrix = context.pdf.Matrix(bBox[2], 0, 0, bBox[3], 0, 0)
 
-      const fillBBox = patternData.boundingBox || this.pattern.getBoundingBox(context)
-      const x = fillBBox[0] / bBox[0] || 0
-      const y = fillBBox[1] / bBox[1] || 0
-      const width = fillBBox[2] / bBox[2] || 0
-      const height = fillBBox[3] / bBox[3] || 0
-      patternData.boundingBox = [x, y, x + width, y + height]
+      const baseWidth = patternData.boundingBox ? patternData.boundingBox[2] : patternWidth
+      const baseHeight = patternData.boundingBox ? patternData.boundingBox[3] : patternHeight
+      const width = baseWidth / bBox[2] || 0
+      const height = baseHeight / bBox[3] || 0
+      patternData.boundingBox = [0, 0, width, height]
       patternData.xStep = width
       patternData.yStep = height
     }
