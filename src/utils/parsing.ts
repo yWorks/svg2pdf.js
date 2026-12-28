@@ -35,10 +35,11 @@ function parseSrgbColor(colorString: string): RGBColor | null {
   if (!match) {
     return null
   }
-  const r = Math.round(parseUnitComponent(match[1]) * 255)
-  const g = Math.round(parseUnitComponent(match[2]) * 255)
-  const b = Math.round(parseUnitComponent(match[3]) * 255)
-  const color = new RGBColor(`rgb(${r},${g},${b})`)
+  const color = new RGBColor()
+  color.r = Math.round(parseUnitComponent(match[1]) * 255)
+  color.g = Math.round(parseUnitComponent(match[2]) * 255)
+  color.b = Math.round(parseUnitComponent(match[3]) * 255)
+  color.ok = true
   if (match[4] !== undefined) {
     color.a = parseUnitComponent(match[4])
   }
