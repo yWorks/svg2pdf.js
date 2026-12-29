@@ -7,7 +7,6 @@ import { RGBColor } from '../utils/rgbcolor'
 import { SvgNode } from './svgnode'
 import { GState, Matrix, ShadingPattern, ShadingPatternType } from 'jspdf'
 import { parseColor } from '../utils/parsing'
-import { StyleSheets } from '../context/stylesheets'
 
 export abstract class Gradient extends NonRenderedNode {
   private readonly pdfGradientType: ShadingPatternType
@@ -30,7 +29,7 @@ export abstract class Gradient extends NonRenderedNode {
       return
     }
 
-    const colors: StopData[] = this.getStops(context.styleSheets)
+    const colors: StopData[] = this.getStops(context)
     let opacitySum = 0
     let hasOpacity = false
     let gState
@@ -52,11 +51,32 @@ export abstract class Gradient extends NonRenderedNode {
 
   abstract getCoordinates(): number[]
 
-  public getStops(styleSheets: StyleSheets): StopData[] {
+  // Use the nearest complete stop list, but resolve currentColor on the referencing gradient.
+  private static getStopNodes(source: Gradient, context: Context): SvgNode[] {
+    const visited = new Set<Gradient>()
+    while (!visited.has(source)) {
+      const stops = source.children.filter(child => child.element.tagName.toLowerCase() === 'stop')
+      if (stops.length) return stops
+
+      visited.add(source)
+      const href = (
+        source.element.getAttribute('href') ??
+        source.element.getAttributeNS('http://www.w3.org/1999/xlink', 'href')
+      )?.trim()
+      if (!href?.startsWith('#')) break
+      const target = context.refsHandler.get(href.slice(1))
+      if (!(target instanceof Gradient)) break
+      source = target
+    }
+    return []
+  }
+
+  public getStops(context: Context): StopData[] {
     if (this.stops) {
       return this.stops
     }
 
+    const { styleSheets } = context
     // Only need to calculate contextColor once
     if (this.contextColor === undefined) {
       this.contextColor = null
@@ -71,22 +91,19 @@ export abstract class Gradient extends NonRenderedNode {
       }
     }
 
-    const stops: StopData[] = []
-    this.children.forEach(stop => {
-      if (stop.element.tagName.toLowerCase() === 'stop') {
-        const colorAttr = getAttribute(stop.element, styleSheets, 'color')
-        const color = parseColor(
-          getAttribute(stop.element, styleSheets, 'stop-color') || '',
-          colorAttr
-            ? { color: parseColor(colorAttr, null) }
-            : { color: this.contextColor as RGBColor | null }
-        )
-        const opacity = parseFloat(getAttribute(stop.element, styleSheets, 'stop-opacity') || '1')
-        stops.push({
-          offset: Gradient.parseGradientOffset(stop.element.getAttribute('offset') || '0'),
-          color: [color.r, color.g, color.b],
-          opacity
-        })
+    const stops: StopData[] = Gradient.getStopNodes(this, context).map(stop => {
+      const colorAttr = getAttribute(stop.element, styleSheets, 'color')
+      const color = parseColor(
+        getAttribute(stop.element, styleSheets, 'stop-color') || '',
+        colorAttr
+          ? { color: parseColor(colorAttr, null) }
+          : { color: this.contextColor as RGBColor | null }
+      )
+      const opacity = parseFloat(getAttribute(stop.element, styleSheets, 'stop-opacity') || '1')
+      return {
+        offset: Gradient.parseGradientOffset(stop.element.getAttribute('offset') || '0'),
+        color: [color.r, color.g, color.b],
+        opacity
       }
     })
 

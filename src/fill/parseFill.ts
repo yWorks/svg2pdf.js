@@ -42,7 +42,7 @@ function getGradientFill(fillUrl: string, gradient: Gradient, context: Context):
   // defined, then painting shall occur as if 'none' were specified as the paint style. If one stop
   // is defined, then paint with the solid color fill using the color defined for that gradient
   // stop."
-  const stops = gradient.getStops(context.styleSheets)
+  const stops = gradient.getStops(context)
   if (stops.length === 0) {
     return null
   }

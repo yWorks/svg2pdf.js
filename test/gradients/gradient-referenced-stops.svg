@@ -1,0 +1,27 @@
+<svg width="180" height="120" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <radialGradient id="radial" xlink:href="#colors" gradientUnits="userSpaceOnUse" cx="30" cy="30" r="25"/>
+    <linearGradient id="chain" href="#link"/>
+    <linearGradient id="link" href="#colors"/>
+    <linearGradient id="colors" x2="100%">
+      <stop offset="0" stop-color="red"/>
+      <stop offset="1" stop-color="blue"/>
+    </linearGradient>
+    <linearGradient id="local" href="#colors">
+      <stop offset="0" stop-color="blue"/>
+      <stop offset="1" stop-color="red"/>
+    </linearGradient>
+    <linearGradient id="loop" href="#back"/>
+    <linearGradient id="back" href="#loop"/>
+    <linearGradient id="missing" href="#absent"/>
+    <linearGradient id="wrong" href="#box"/>
+  </defs>
+  <g stroke="black">
+    <circle cx="30" cy="30" r="25" fill="url(#radial)"/>
+    <rect id="box" x="65" y="5" width="50" height="50" fill="url(#chain)"/>
+    <rect x="125" y="5" width="50" height="50" fill="url(#local)"/>
+    <rect x="5" y="65" width="50" height="50" fill="url(#loop)"/>
+    <rect x="65" y="65" width="50" height="50" fill="url(#missing)"/>
+    <rect x="125" y="65" width="50" height="50" fill="url(#wrong)"/>
+  </g>
+</svg>
