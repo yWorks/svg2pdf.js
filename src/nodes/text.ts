@@ -25,6 +25,25 @@ interface TrimInfo {
 
 export class TextNode extends GraphicsNode {
   private boundingBox: number[] = []
+
+  addTextBounds(x: number, y: number, width: number, fontSize: number): void {
+    const bottom = y + 0.1 * fontSize
+    const top = bottom - fontSize
+    if (!this.boundingBox.length) {
+      this.boundingBox = [x, top, width, fontSize]
+      return
+    }
+    const [left, upper, w, h] = this.boundingBox
+    const xMin = Math.min(left, x)
+    const yMin = Math.min(upper, top)
+    this.boundingBox = [
+      xMin,
+      yMin,
+      Math.max(left + w, x + width) - xMin,
+      Math.max(upper + h, bottom) - yMin
+    ]
+  }
+
   private processTSpans(
     textNode: SvgNode,
     node: Element,
@@ -117,8 +136,7 @@ export class TextNode extends GraphicsNode {
   protected async renderCore(context: Context): Promise<void> {
     context.pdf.saveGraphicsState()
 
-    let xOffset = 0
-    let charSpace = 0
+    this.boundingBox = []
     // If string starts with XML whitespace then for charSpace calculations
     // need to treat it as if it contains one extra character
     let lengthAdjustment = 1
@@ -139,23 +157,23 @@ export class TextNode extends GraphicsNode {
       const textContent = this.element.textContent || ''
       const trimmedText = transformXmlSpace(textContent, context.attributeState)
       const transformedText = transformText(this.element, trimmedText, context)
-      xOffset = context.textMeasure.getTextOffset(transformedText, context.attributeState)
-
-      if (textLength > 0) {
-        const defaultSize = context.textMeasure.measureTextWidth(
-          transformedText,
-          context.attributeState
-        )
+      const measured = context.textMeasure.measureText(transformedText, context.attributeState)
+      let width = measured.width
+      let charSpace = context.attributeState.letterSpacing
+      if (textLength > 0 && measured.length > 1) {
         const shouldPreserve =
           context.attributeState.xmlSpace === 'preserve' ||
           context.attributeState.whiteSpace === 'pre'
         if (!shouldPreserve && textContent.match(/^[ \t\r\n]/)) {
           lengthAdjustment = 0
         }
-        charSpace = (textLength - defaultSize) / (transformedText.length - lengthAdjustment) || 0
+        const adjustment = (textLength - width) / (measured.length - lengthAdjustment)
+        charSpace += adjustment
+        width += adjustment * (measured.length - 1)
       }
 
       if (visibility === 'visible') {
+        const xOffset = context.textMeasure.getTextOffset(width, context.attributeState.textAnchor)
         const alignmentBaseline = context.attributeState.alignmentBaseline
         const textRenderingMode = getTextRenderingMode(context.attributeState)
         context.pdf.text(transformedText, textX + dx - xOffset, textY + dy, {
@@ -164,13 +182,7 @@ export class TextNode extends GraphicsNode {
           renderingMode: textRenderingMode === 'fill' ? void 0 : textRenderingMode,
           charSpace: charSpace === 0 ? void 0 : charSpace
         })
-        const textBottom = textY + dy + 0.1 * pdfFontSize
-        this.boundingBox = [
-          textX + dx - xOffset,
-          textBottom - pdfFontSize,
-          context.textMeasure.measureTextWidth(transformedText, context.attributeState),
-          pdfFontSize
-        ]
+        this.addTextBounds(textX + dx - xOffset, textY + dy, width, pdfFontSize)
       }
     } else {
       // otherwise loop over tspans and position each relative to the previous one
@@ -203,19 +215,22 @@ export class TextNode extends GraphicsNode {
         }
       }
 
+      let charSpace = 0
       if (textLength > 0) {
         // Calculate the total 'default' width of this text element
         let totalDefaultWidth = 0
         let totalLength = 0
         textChunks.forEach(({ chunk }) => {
           chunk.measureText(context)
-          chunk.textMeasures.forEach(({ width, length }) => {
-            totalDefaultWidth += width
+          chunk.textMeasures.forEach(({ width, length, spacingAfter }) => {
+            totalDefaultWidth += width + (spacingAfter || 0)
             totalLength += length
           })
         })
 
-        charSpace = (textLength - totalDefaultWidth) / (totalLength - lengthAdjustment)
+        if (totalLength > 1) {
+          charSpace = (textLength - totalDefaultWidth) / (totalLength - lengthAdjustment)
+        }
       }
 
       // Put the textchunks
