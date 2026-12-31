@@ -31,28 +31,34 @@ window.addEventListener('load', () => {
   }
 })
 
-editor.on(
-  'change',
-  debounce(() => {
-    const svgText = DOMPurify.sanitize(doc.getValue(), { ADD_TAGS: ['use'] })
-    updateUrl(svgText)
-    updateIssueLinks()
-    updateSvg(svgText)
-    updatePdf()
-  })
-)
+const autoUpdate = document.getElementById('auto-update')
+const updateButton = document.getElementById('update-pdf')
+let pendingUpdate
+let pdfRevision = 0
 
-function debounce(f) {
-  let timeout
-  return () => {
-    if (timeout) {
-      clearTimeout(timeout)
-    }
-    timeout = setTimeout(() => {
-      f()
-      timeout = undefined
-    }, 100)
+editor.on('change', () => {
+  clearTimeout(pendingUpdate)
+  pendingUpdate = setTimeout(() => refresh(autoUpdate.checked), 100)
+})
+
+autoUpdate.addEventListener('change', () => {
+  updateButton.disabled = autoUpdate.checked
+  if (autoUpdate.checked) {
+    refresh(true)
+  } else {
+    // Do not replace a paused preview with an in-flight conversion.
+    pdfRevision++
   }
+})
+updateButton.addEventListener('click', () => refresh(true))
+
+function refresh(renderPdf) {
+  clearTimeout(pendingUpdate)
+  const svgText = DOMPurify.sanitize(doc.getValue(), { ADD_TAGS: ['use'] })
+  updateUrl(svgText)
+  updateIssueLinks()
+  updateSvg(svgText)
+  if (renderPdf) updatePdf()
 }
 
 function updateUrl(svgText) {
@@ -100,7 +106,9 @@ function updateSvg(svgText) {
 }
 
 async function updatePdf() {
+  const revision = ++pdfRevision
   const svgElement = document.getElementById('svg-container').firstElementChild
+  if (!(svgElement instanceof SVGSVGElement)) return
   svgElement.getBoundingClientRect() // force layout calculation
   const width = svgElement.width.baseVal.value
   const height = svgElement.height.baseVal.value
@@ -108,5 +116,7 @@ async function updatePdf() {
 
   await pdf.svg(svgElement, { width, height })
 
-  document.getElementById('pdf-iframe').setAttribute('src', pdf.output('datauristring'))
+  if (revision === pdfRevision) {
+    document.getElementById('pdf-iframe').setAttribute('src', pdf.output('datauristring'))
+  }
 }
