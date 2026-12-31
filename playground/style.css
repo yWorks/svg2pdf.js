@@ -73,6 +73,31 @@ header a {
   margin-bottom: 5px;
 }
 
+.pdf-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 5px;
+}
+
+.pdf-heading label {
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.pdf-heading button {
+  font-size: 0.875rem;
+  line-height: 1rem;
+  padding: 2px 8px;
+}
+
+.pdf-heading button:disabled {
+  background: #eee;
+  border-color: #aaa;
+  color: #666;
+  cursor: default;
+}
+
 #editor,
 #pdf-container,
 #svg-container {

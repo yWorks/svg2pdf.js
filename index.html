@@ -89,9 +89,15 @@
           <div id="svg-container"></div>
         </div>
         <div>
-          <h3>PDF</h3>
+          <div class="pdf-heading">
+            <h3>PDF</h3>
+            <label for="auto-update">
+              <input type="checkbox" id="auto-update" checked /> Auto-update PDF
+            </label>
+            <button type="button" id="update-pdf" disabled>Update PDF</button>
+          </div>
           <div id="pdf-container">
-            <iframe id="pdf-iframe"></iframe>
+            <iframe id="pdf-iframe" title="PDF preview"></iframe>
           </div>
         </div>
       </div>
