@@ -143,6 +143,18 @@ export function parseAttributes(context: Context, svgNode: SvgNode, node?: Eleme
     context.attributeState.fontSize = toPixels(fontSize, pdfFontSize)
   }
 
+  const spacing = getAttribute(domNode, context.styleSheets, 'letter-spacing')?.trim().toLowerCase()
+  if (spacing === 'normal' || spacing === 'initial') {
+    context.attributeState.letterSpacing = 0
+  } else if (spacing) {
+    // Resolve em here so descendants inherit a length, even if their font size changes.
+    const match = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(px|em)?$/.exec(spacing)
+    if (match) {
+      const length = Number(match[1]) * (match[2] === 'em' ? context.attributeState.fontSize : 1)
+      if (Number.isFinite(length)) context.attributeState.letterSpacing = length
+    }
+  }
+
   const alignmentBaseline =
     getAttribute(domNode, context.styleSheets, 'vertical-align') ||
     getAttribute(domNode, context.styleSheets, 'alignment-baseline')

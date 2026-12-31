@@ -17,36 +17,26 @@ export class TextMeasure {
     'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789!"$%&/()=?\'\\+*-_.:,;^}][{#~|<>'
   private static readonly epsilon = 0.1
 
-  getTextOffset(text: string, attributeState: AttributeState): number {
-    const textAnchor = attributeState.textAnchor
-    if (textAnchor === 'start') {
-      return 0
-    }
-
-    const width = this.measureTextWidth(text, attributeState)
-
-    let xOffset = 0
+  getTextOffset(width: number, textAnchor: string): number {
     switch (textAnchor) {
       case 'end':
-        xOffset = width
-        break
+        return width
       case 'middle':
-        xOffset = width / 2
-        break
+        return width / 2
+      default:
+        return 0
     }
-
-    return xOffset
   }
 
-  measureTextWidth(text: string, attributeState: AttributeState): number {
+  measureText(text: string, attributeState: AttributeState): { width: number; length: number } {
     if (text.length === 0) {
-      return 0
+      return { width: 0, length: 0 }
     }
 
     const fontFamily = attributeState.fontFamily
     const measure = this.getMeasureFunction(fontFamily)
 
-    return measure.call(
+    const width = measure.call(
       this,
       text,
       attributeState.fontFamily,
@@ -54,11 +44,15 @@ export class TextMeasure {
       attributeState.fontStyle,
       attributeState.fontWeight
     )
+    const length = Array.from(text).length
+    return { width: width + (length - 1) * attributeState.letterSpacing, length }
   }
 
   private getMeasurementTextNode(): SVGTextElement {
     if (!this.textMeasuringTextElement) {
       this.textMeasuringTextElement = document.createElementNS(svgNamespaceURI, 'text')
+      // A page-wide text rule must not apply the spacing a second time during measurement.
+      this.textMeasuringTextElement.style.setProperty('letter-spacing', 'normal', 'important')
 
       const svg = document.createElementNS(svgNamespaceURI, 'svg')
       svg.appendChild(this.textMeasuringTextElement)

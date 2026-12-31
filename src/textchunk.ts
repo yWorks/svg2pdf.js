@@ -21,7 +21,7 @@ export class TextChunk {
   private originX: number
   private originY: number
 
-  readonly textMeasures: { width: number; length: number }[]
+  readonly textMeasures: { width: number; length: number; spacingAfter?: number }[]
 
   constructor(parent: TextNode, textAnchor: string, originX: number, originY: number) {
     this.textNode = parent
@@ -65,11 +65,18 @@ export class TextChunk {
   }
 
   measureText(context: Context): void {
+    let previous = -1
     for (let i = 0; i < this.texts.length; i++) {
-      this.textMeasures.push({
-        width: context.textMeasure.measureTextWidth(this.texts[i], this.contexts[i].attributeState),
-        length: this.texts[i].length
-      })
+      const state = this.contexts[i].attributeState
+      const measured = context.textMeasure.measureText(this.texts[i], state)
+      this.textMeasures.push(measured)
+      if (!measured.length) continue
+      // CSS Text 3: each adjacent character contributes half its spacing at a run boundary.
+      if (previous >= 0) {
+        this.textMeasures[previous].spacingAfter =
+          (this.contexts[previous].attributeState.letterSpacing + state.letterSpacing) / 2
+      }
+      previous = i
     }
   }
 
@@ -80,6 +87,7 @@ export class TextChunk {
 
     const xs = [],
       ys = []
+    if (!this.textMeasures.length) this.measureText(context)
     let currentTextX = this.originX,
       currentTextY = this.originY
     let minX = currentTextX,
@@ -87,10 +95,8 @@ export class TextChunk {
     for (i = 0; i < this.textNodes.length; i++) {
       textNode = this.textNodes[i]
       textNodeContext = this.contexts[i]
-      textMeasure = this.textMeasures[i] || {
-        width: context.textMeasure.measureTextWidth(this.texts[i], this.contexts[i].attributeState),
-        length: this.texts[i].length
-      }
+      textMeasure = this.textMeasures[i]
+      const { width, length, spacingAfter } = textMeasure
 
       let x = currentTextX
       let y = currentTextY
@@ -113,7 +119,8 @@ export class TextChunk {
       xs[i] = x
       ys[i] = y
 
-      currentTextX = x + textMeasure.width + textMeasure.length * charSpace
+      const gaps = spacingAfter === undefined ? Math.max(0, length - 1) : length
+      currentTextX = x + width + (spacingAfter || 0) + gaps * charSpace
 
       currentTextY = y
 
@@ -121,18 +128,7 @@ export class TextChunk {
       maxX = Math.max(maxX, currentTextX)
     }
 
-    let textOffset = 0
-    switch (this.textAnchor) {
-      case 'start':
-        textOffset = 0
-        break
-      case 'middle':
-        textOffset = (maxX - minX) / 2
-        break
-      case 'end':
-        textOffset = maxX - minX
-        break
-    }
+    const textOffset = context.textMeasure.getTextOffset(maxX - minX, this.textAnchor)
 
     for (i = 0; i < this.textNodes.length; i++) {
       textNode = this.textNodes[i]
@@ -149,12 +145,23 @@ export class TextChunk {
 
       const alignmentBaseline = textNodeContext.attributeState.alignmentBaseline
       const textRenderingMode = getTextRenderingMode(textNodeContext.attributeState)
+      const runSpacing = textNodeContext.attributeState.letterSpacing + charSpace
       context.pdf.text(this.texts[i], xs[i] - textOffset, ys[i], {
         baseline: mapAlignmentBaseline(alignmentBaseline),
         angle: context.transform,
         renderingMode: textRenderingMode === 'fill' ? void 0 : textRenderingMode,
-        charSpace: charSpace === 0 ? void 0 : charSpace
+        charSpace: runSpacing === 0 ? void 0 : runSpacing
       })
+
+      const { width, length } = this.textMeasures[i]
+      if (length) {
+        this.textNode.addTextBounds(
+          xs[i] - textOffset,
+          ys[i],
+          width + (length - 1) * charSpace,
+          context.pdf.getFontSize()
+        )
+      }
 
       context.pdf.restoreGraphicsState()
     }

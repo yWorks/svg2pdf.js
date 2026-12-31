@@ -14,6 +14,7 @@ export class AttributeState {
   public fontStyle = ''
   // public fontVariant: string
   public fontWeight = ''
+  public letterSpacing = 0
   public opacity = 1.0
   public stroke: Fill | null = null
   public strokeDasharray: number[] | null = null
@@ -45,6 +46,7 @@ export class AttributeState {
     clone.fontStyle = this.fontStyle
     // clone.fontVariant = this.fontVariant;
     clone.fontWeight = this.fontWeight
+    clone.letterSpacing = this.letterSpacing
     clone.opacity = this.opacity
     clone.stroke = this.stroke
     clone.strokeDasharray = this.strokeDasharray
