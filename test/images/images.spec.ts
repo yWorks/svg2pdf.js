@@ -87,6 +87,36 @@ describe('images', () => {
 
     await expect(svg2pdf(svgElement, createPdf())).rejects.toThrow('Error 404')
   })
+
+  it.each([
+    ['zero size', '<image href="http://example.com/missing.png" width="0" height="0" />'],
+    [
+      'inside defs',
+      '<defs><image href="http://example.com/missing.png" width="10" height="10" /></defs>'
+    ]
+  ])(
+    'does not leave an unhandled rejection for an unrendered failing image (%s)',
+    async (_name, inner) => {
+      stubXhr(404)
+      const svgElement = new DOMParser().parseFromString(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">${inner}</svg>`,
+        'image/svg+xml'
+      ).documentElement as unknown as SVGElement
+      const unhandled: unknown[] = []
+      const listener = (event: PromiseRejectionEvent): void => {
+        event.preventDefault()
+        unhandled.push(event.reason)
+      }
+      window.addEventListener('unhandledrejection', listener)
+      try {
+        await svg2pdf(svgElement, createPdf())
+        await new Promise(resolve => setTimeout(resolve, 50))
+      } finally {
+        window.removeEventListener('unhandledrejection', listener)
+      }
+      expect(unhandled).toEqual([])
+    }
+  )
 })
 
 function stubXhr(status: number): void {

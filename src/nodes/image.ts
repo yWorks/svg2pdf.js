@@ -27,6 +27,9 @@ export class ImageNode extends GraphicsNode {
     ) {
       // start loading the image as early as possible
       this.imageLoadingPromise = ImageNode.fetchImageData(this.imageUrl)
+      // renderCore may return before awaiting the promise (zero size, <defs>, display:none);
+      // avoid an unhandled rejection in that case. Rendering the image still rejects.
+      this.imageLoadingPromise.catch(() => {})
     }
   }
 
