@@ -27,6 +27,9 @@ export class ImageNode extends GraphicsNode {
     ) {
       // start loading the image as early as possible
       this.imageLoadingPromise = ImageNode.fetchImageData(this.imageUrl)
+      // renderCore may return before awaiting the promise (zero size, <defs>, display:none);
+      // avoid an unhandled rejection in that case. Rendering the image still rejects.
+      this.imageLoadingPromise.catch(() => {})
     }
   }
 
@@ -175,7 +178,8 @@ export class ImageNode extends GraphicsNode {
 
       xhr.onload = (): void => {
         if (xhr.status !== 200) {
-          throw new Error(`Error ${xhr.status}: Failed to load image '${imageUrl}'`)
+          reject(new Error(`Error ${xhr.status}: Failed to load image '${imageUrl}'`))
+          return
         }
 
         const bytes = new Uint8Array(xhr.response)
