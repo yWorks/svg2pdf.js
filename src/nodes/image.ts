@@ -175,7 +175,8 @@ export class ImageNode extends GraphicsNode {
 
       xhr.onload = (): void => {
         if (xhr.status !== 200) {
-          throw new Error(`Error ${xhr.status}: Failed to load image '${imageUrl}'`)
+          reject(new Error(`Error ${xhr.status}: Failed to load image '${imageUrl}'`))
+          return
         }
 
         const bytes = new Uint8Array(xhr.response)

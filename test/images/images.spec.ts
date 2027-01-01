@@ -7,6 +7,7 @@ import { ImageNode } from '../../src/nodes/image'
 describe('images', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('image-aspect-ratio', async () => {
@@ -71,7 +72,36 @@ describe('images', () => {
     expect(fetchImageData).toHaveBeenCalledTimes(1)
     expect(fetchImageData).toHaveBeenCalledWith('data:image/png;base64,AAAA')
   })
+
+  it.each([404, 500])('rejects fetching an image that answers with HTTP %i', async status => {
+    stubXhr(status)
+
+    await expect(ImageNode.fetchImage('http://example.com/missing.png')).rejects.toThrow(
+      `Error ${status}`
+    )
+  })
+
+  it('rejects instead of hanging when an external image answers with an HTTP error', async () => {
+    stubXhr(404)
+    const svgElement = createSvg('http://example.com/missing.png')
+
+    await expect(svg2pdf(svgElement, createPdf())).rejects.toThrow('Error 404')
+  })
 })
+
+function stubXhr(status: number): void {
+  class FakeXhr {
+    status = status
+    response = new ArrayBuffer(0)
+    responseType = ''
+    onload: (() => void) | null = null
+    open(): void {}
+    send(): void {
+      setTimeout(() => this.onload?.(), 0)
+    }
+  }
+  vi.stubGlobal('XMLHttpRequest', FakeXhr)
+}
 
 function createSvg(imageHref: string): SVGElement {
   return new DOMParser().parseFromString(
